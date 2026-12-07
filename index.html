@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gọi Tên Thần Tốc — App gọi tên học sinh ngẫu nhiên không trùng</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root{
+    --purple:#7c3aed; --pink:#ec4899; --amber:#f59e0b; --teal:#0d9488;
+    --ink:#1e293b; --muted:#64748b; --card:#ffffff; --bg:#fdf4ff;
+  }
+  html,body{ height:100%; }
+  body{
+    font-family:"Segoe UI", Arial, Helvetica, sans-serif; color:var(--ink);
+    background:linear-gradient(135deg,#fdf4ff 0%,#eff6ff 55%,#ecfdf5 100%);
+    min-height:100vh; display:flex; flex-direction:column;
+  }
+  header{
+    background:linear-gradient(90deg,var(--purple),var(--pink));
+    color:#fff; padding:10px 18px; display:flex; align-items:center; gap:14px;
+    box-shadow:0 2px 10px rgba(124,58,237,.35); position:sticky; top:0; z-index:40;
+  }
+  header h1{ font-size:24px; letter-spacing:.5px; flex:1; text-shadow:0 2px 4px rgba(0,0,0,.25); }
+  header .hbtn{
+    background:rgba(255,255,255,.18); color:#fff; border:2px solid rgba(255,255,255,.5);
+    border-radius:10px; padding:6px 12px; font-size:17px; cursor:pointer;
+  }
+  header .hbtn:hover{ background:rgba(255,255,255,.32); }
+  main{ flex:1; display:flex; gap:14px; padding:14px; align-items:stretch; }
+  /* ---------- Sidebar ---------- */
+  aside{
+    width:330px; flex:none; background:var(--card); border-radius:16px; padding:14px;
+    box-shadow:0 4px 18px rgba(30,41,59,.10); overflow-y:auto; max-height:calc(100vh - 110px);
+  }
+  aside h3{ font-size:15px; margin:14px 0 8px; color:var(--purple); text-transform:uppercase; letter-spacing:.4px; }
+  aside h3:first-child{ margin-top:0; }
+  label.lbl{ font-size:13px; font-weight:600; color:var(--muted); display:block; margin-bottom:5px; }
+  select, input[type=text], textarea{
+    width:100%; padding:8px 10px; border:2px solid #e2e8f0; border-radius:10px; font-size:15px;
+    font-family:inherit; background:#fff; color:var(--ink);
+  }
+  select:focus, input:focus, textarea:focus{ outline:none; border-color:var(--purple); }
+  textarea{ resize:vertical; min-height:86px; }
+  .row{ display:flex; gap:8px; }
+  .row > *{ flex:1; }
+  .btn{
+    border:none; border-radius:10px; padding:9px 10px; font-size:14.5px; font-weight:700;
+    cursor:pointer; color:#fff; background:var(--purple); transition:transform .08s, filter .15s;
+  }
+  .btn:hover{ filter:brightness(1.12); } .btn:active{ transform:scale(.97); }
+  .btn.pink{ background:var(--pink); } .btn.teal{ background:var(--teal); }
+  .btn.amber{ background:var(--amber); } .btn.gray{ background:#94a3b8; }
+  .btn:disabled{ opacity:.45; cursor:not-allowed; }
+  .stats{ display:flex; gap:8px; margin-top:4px; }
+  .stat{ flex:1; text-align:center; background:#f8fafc; border:2px solid #e2e8f0; border-radius:12px; padding:7px 2px; }
+  .stat b{ display:block; font-size:21px; }
+  .stat span{ font-size:11.5px; color:var(--muted); font-weight:600; }
+  .stat.wait b{ color:var(--teal); } .stat.done b{ color:var(--pink); }
+  .switchrow{ display:flex; align-items:center; gap:10px; background:#f0fdf4; border:2px solid #bbf7d0; border-radius:12px; padding:9px 11px; }
+  .switchrow .txt{ flex:1; font-size:14px; font-weight:700; }
+  .switchrow .txt small{ display:block; font-weight:500; color:var(--muted); font-size:12px; }
+  .switch{ position:relative; width:52px; height:28px; flex:none; }
+  .switch input{ opacity:0; width:0; height:0; }
+  .slider{ position:absolute; inset:0; background:#cbd5e1; border-radius:99px; cursor:pointer; transition:.2s; }
+  .slider:before{ content:""; position:absolute; width:22px; height:22px; border-radius:50%; background:#fff; top:3px; left:3px; transition:.2s; box-shadow:0 1px 4px rgba(0,0,0,.3); }
+  .switch input:checked + .slider{ background:#22c55e; }
+  .switch input:checked + .slider:before{ transform:translateX(24px); }
+  .warn{ display:none; margin-top:8px; background:#fef3c7; border:2px solid #fcd34d; color:#92400e;
+         border-radius:10px; padding:7px 10px; font-size:13px; font-weight:600; }
+  .chips{ display:flex; flex-wrap:wrap; gap:5px; max-height:170px; overflow-y:auto; padding:2px; }
+  .chip{ background:#f1f5f9; border:1.5px solid #e2e8f0; border-radius:99px; padding:3px 10px; font-size:13.5px; }
+  .chip.done{ background:#fdf2f8; border-color:#fbcfe8; cursor:pointer; }
+  .chip.done:hover{ background:#fce7f3; border-color:var(--pink); }
+  .chip .ord{ color:var(--pink); font-weight:800; margin-right:4px; }
+  .empty-note{ font-size:13px; color:var(--muted); font-style:italic; }
+  .hint{ font-size:12px; color:var(--muted); margin-top:5px; }
+  /* ---------- Stage ---------- */
+  section.stage-wrap{ flex:1; display:flex; flex-direction:column; gap:12px; min-width:0; }
+  .tabs{ display:flex; flex-wrap:wrap; gap:8px; }
+  .tab{
+    border:2.5px solid #e2e8f0; background:#fff; border-radius:99px; padding:8px 15px;
+    font-size:15px; font-weight:700; cursor:pointer; color:var(--ink); transition:.15s;
+  }
+  .tab:hover{ border-color:var(--purple); }
+  .tab.active{ background:linear-gradient(90deg,var(--purple),var(--pink)); color:#fff; border-color:transparent; box-shadow:0 3px 10px rgba(236,72,153,.35); }
+  .controls{ display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; background:#fff; border-radius:14px; padding:10px 14px; box-shadow:0 3px 12px rgba(30,41,59,.08); }
+  .controls .grp label{ font-size:12.5px; font-weight:700; color:var(--muted); display:block; margin-bottom:4px; }
+  .controls select{ width:auto; min-width:110px; }
+  #stage{
+    flex:1; background:#fff; border-radius:18px; box-shadow:0 4px 18px rgba(30,41,59,.10);
+    padding:20px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    min-height:430px; position:relative; overflow:hidden;
+  }
+  .big-play{
+    font-size:21px; padding:14px 42px; border-radius:99px; margin-top:16px;
+    background:linear-gradient(90deg,var(--purple),var(--pink)); box-shadow:0 6px 18px rgba(236,72,153,.4);
+  }
+  .stage-msg{ font-size:19px; color:var(--muted); text-align:center; line-height:1.55; max-width:560px; }
+  .stage-msg b{ color:var(--ink); }
+  /* Wheel */
+  #wheelCanvas{ max-width:min(480px,86vw); height:auto; }
+  .wheel-pointer{ font-size:34px; color:#dc2626; line-height:1; margin-bottom:-8px; z-index:2; text-shadow:0 2px 3px rgba(0,0,0,.25); }
+  /* Roulette */
+  #rouletteName{
+    font-size:clamp(34px,6vw,64px); font-weight:900; text-align:center; color:var(--purple);
+    min-height:1.3em; padding:26px 18px; border:4px dashed #e9d5ff; border-radius:20px; width:100%;
+    background:linear-gradient(180deg,#faf5ff,#fdf2f8);
+  }
+  /* Slot */
+  .slot-row{ display:flex; gap:14px; }
+  .slot-box{
+    width:200px; max-width:27vw; height:110px; border-radius:16px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(180deg,#1e293b,#334155); color:#fde68a; font-size:21px; font-weight:800; text-align:center;
+    padding:8px; border:4px solid var(--amber); box-shadow:inset 0 0 24px rgba(0,0,0,.55); word-break:break-word;
+  }
+  .slot-box.stopped{ animation:slotBounce .35s ease; background:linear-gradient(180deg,#7c2d12,#92400e); }
+  @keyframes slotBounce{ 0%{transform:scale(1)} 40%{transform:scale(1.09)} 100%{transform:scale(1)} }
+  /* Cards */
+  .card-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(96px,1fr)); gap:10px; width:100%; }
+  .flip{ perspective:600px; height:118px; cursor:pointer; }
+  .flip-inner{ position:relative; width:100%; height:100%; transition:transform .55s; transform-style:preserve-3d; }
+  .flip.open .flip-inner{ transform:rotateY(180deg); }
+  .flip-face{
+    position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden; border-radius:14px;
+    display:flex; align-items:center; justify-content:center; text-align:center; padding:6px; font-weight:800;
+  }
+  .flip-back{ background:linear-gradient(135deg,var(--purple),var(--pink)); color:#fff; font-size:30px; border:3px solid #fff; box-shadow:0 3px 8px rgba(124,58,237,.35); }
+  .flip-front{ background:#fef9c3; border:3px solid var(--amber); color:#92400e; transform:rotateY(180deg); font-size:15.5px; }
+  /* Gifts */
+  .gift-grid{ display:grid; grid-template-columns:repeat(3,110px); gap:16px; }
+  .gift{ font-size:74px; background:none; border:none; cursor:pointer; animation:shake 1.6s ease-in-out infinite; line-height:1.15; }
+  .gift:hover{ transform:scale(1.12); }
+  .gift:disabled{ animation:none; cursor:default; opacity:.55; }
+  .gift.opened{ opacity:1; animation:slotBounce .5s ease; }
+  @keyframes shake{ 0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)} }
+  /* Balloons */
+  #balloonArea{ position:relative; width:100%; height:400px; }
+  .balloon{
+    position:absolute; width:104px; text-align:center; cursor:pointer; background:none; border:none;
+    animation:floaty ease-in-out infinite alternate;
+  }
+  .balloon .b-emoji{ font-size:62px; display:block; line-height:1.05; transition:transform .12s; }
+  .balloon:hover .b-emoji{ transform:scale(1.13); }
+  .balloon .b-name{ display:block; font-size:13.5px; font-weight:800; background:rgba(255,255,255,.88); border-radius:8px; padding:2px 4px; margin-top:-8px; box-shadow:0 1px 4px rgba(0,0,0,.15); }
+  .balloon.popped{ animation:popAnim .25s ease forwards; pointer-events:none; }
+  @keyframes floaty{ from{ transform:translateY(0) } to{ transform:translateY(-26px) } }
+  @keyframes popAnim{ to{ transform:scale(1.7); opacity:0; } }
+  /* Overlay */
+  #overlay{
+    position:fixed; inset:0; background:rgba(30,10,50,.55); display:none; z-index:60;
+    align-items:center; justify-content:center; padding:18px;
+  }
+  #overlay.show{ display:flex; }
+  .overlay-card{
+    background:#fff; border-radius:24px; padding:30px 38px; text-align:center; max-width:720px; width:100%;
+    box-shadow:0 18px 50px rgba(0,0,0,.4); animation:zoomIn .35s ease;
+  }
+  @keyframes zoomIn{ from{ transform:scale(.8); opacity:0 } to{ transform:scale(1); opacity:1 } }
+  .overlay-card .congrats{ font-size:21px; font-weight:700; color:var(--muted); }
+  .overlay-card .winner{ font-size:clamp(36px,6.5vw,58px); font-weight:900; color:var(--purple); line-height:1.25; margin:10px 0 4px; }
+  .overlay-card .winner div{ padding:2px 0; }
+  #confetti{ position:fixed; inset:0; pointer-events:none; z-index:70; }
+  footer{ text-align:center; font-size:12.5px; color:var(--muted); padding:0 0 10px; }
+  @media (max-width: 920px){
+    main{ flex-direction:column; }
+    aside{ width:100%; max-height:none; order:2; }
+    #stage{ min-height:380px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎲 GỌI TÊN THẦN TỐC</h1>
+  <button class="hbtn" id="soundBtn" title="Bật/tắt âm thanh">🔊 Âm thanh</button>
+  <button class="hbtn" id="fsBtn" title="Toàn màn hình">⛶ Toàn màn hình</button>
+</header>
+<main>
+  <aside>
+    <h3>📚 Lớp học</h3>
+    <label class="lbl" for="classSelect">Chọn lớp</label>
+    <div class="row">
+      <select id="classSelect" style="flex:2.2"></select>
+      <button class="btn teal" id="addClassBtn" title="Thêm lớp mới">＋ Lớp</button>
+      <button class="btn gray" id="delClassBtn" title="Xóa lớp đang chọn">🗑</button>
+    </div>
+
+    <h3>📝 Nạp danh sách</h3>
+    <label class="lbl" for="bulkInput">Dán danh sách (mỗi dòng 1 học sinh)</label>
+    <textarea id="bulkInput" placeholder="Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C"></textarea>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="loadListBtn">Nạp danh sách</button>
+      <button class="btn amber" id="fileBtn">📂 File .txt</button>
+      <input type="file" id="fileInput" accept=".txt,.csv" style="display:none">
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="oneName" placeholder="Thêm 1 học sinh..." style="flex:2.2">
+      <button class="btn teal" id="addOneBtn">Thêm</button>
+    </div>
+    <p class="hint">Nạp danh sách mới sẽ thay toàn bộ học sinh của lớp đang chọn và bắt đầu vòng gọi mới.</p>
+
+    <h3>🎯 Vòng gọi hiện tại</h3>
+    <div class="stats">
+      <div class="stat"><b id="stTotal">0</b><span>TỔNG SỐ</span></div>
+      <div class="stat wait"><b id="stWait">0</b><span>CHƯA GỌI</span></div>
+      <div class="stat done"><b id="stDone">0</b><span>ĐÃ GỌI</span></div>
+    </div>
+    <div class="switchrow" style="margin-top:10px">
+      <div class="txt">Không gọi trùng<small>Mỗi học sinh chỉ được gọi 1 lần trong 1 vòng</small></div>
+      <label class="switch"><input type="checkbox" id="noRepeatToggle" checked><span class="slider"></span></label>
+    </div>
+    <div class="warn" id="repeatWarn">⚠️ Đang ở chế độ cho phép gọi trùng tên.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn pink" id="resetBtn">🔄 Bắt đầu vòng mới</button>
+    </div>
+
+    <h3>⏳ Sắp tới lượt (chưa gọi)</h3>
+    <div class="chips" id="poolChips"></div>
+    <h3>✅ Đã gọi</h3>
+    <div class="chips" id="calledChips"></div>
+    <p class="hint">Bấm vào một tên trong "Đã gọi" để đưa học sinh đó trở lại vòng chờ (ví dụ bạn ấy vắng mặt).</p>
+  </aside>
+
+  <section class="stage-wrap">
+    <div class="tabs" id="gameTabs">
+      <button class="tab" data-game="wheel">🎡 Vòng quay</button>
+      <button class="tab" data-game="roulette">⚡ Tên chạy tốc độ</button>
+      <button class="tab" data-game="slot">🎰 Máy slot</button>
+      <button class="tab" data-game="cards">🃏 Lật thẻ bí mật</button>
+      <button class="tab" data-game="gifts">🎁 Mở hộp quà</button>
+      <button class="tab" data-game="balloons">🎈 Bóng bay</button>
+    </div>
+    <div class="controls">
+      <div class="grp">
+        <label for="pickCount">Số học sinh mỗi lượt (trò 1–3)</label>
+        <select id="pickCount">
+          <option value="1">1 bạn</option><option value="2">2 bạn</option>
+          <option value="3">3 bạn</option><option value="4">4 bạn</option><option value="5">5 bạn</option>
+        </select>
+      </div>
+      <div class="grp">
+        <label for="speedSel">Tốc độ hiệu ứng</label>
+        <select id="speedSel">
+          <option value="normal">Thường</option>
+          <option value="fast">Nhanh</option>
+        </select>
+      </div>
+      <div class="grp">
+        <label>&nbsp;</label>
+        <div style="font-size:14px;color:var(--muted)" id="poolStatus"></div>
+      </div>
+    </div>
+    <div id="stage"></div>
+  </section>
+</main>
+<footer>Gọi Tên Thần Tốc — dữ liệu lớp được lưu ngay trên trình duyệt của máy này (localStorage), không gửi đi đâu cả.</footer>
+
+<div id="overlay">
+  <div class="overlay-card">
+    <div class="congrats">🎉 XIN CHÚC MỪNG 🎉</div>
+    <div class="winner" id="winnerNames"></div>
+    <button class="btn big-play" id="overlayClose">Tuyệt vời!</button>
+  </div>
+</div>
+<canvas id="confetti" width="0" height="0"></canvas>
+
+<script>
+"use strict";
+/* ================= ENGINE (pure logic, no DOM) ================= */
+// === ENGINE START ===
+function createEngine(students, called, allowRepeat, rng) {
+  rng = rng || Math.random;
+  function pool(exclude) {
+    var ex = exclude || [];
+    var base = allowRepeat ? students.slice()
+      : students.filter(function (s) { return called.indexOf(s) === -1; });
+    return base.filter(function (s) { return ex.indexOf(s) === -1; });
+  }
+  function pick(exclude) {
+    var p = pool(exclude);
+    if (!p.length) return null;
+    return p[Math.floor(rng() * p.length)];
+  }
+  function pickMany(n) {
+    var out = [], ex = [];
+    for (var i = 0; i < n; i++) {
+      var name = pick(ex);
+      if (name === null) break;
+      out.push(name); ex.push(name);
+    }
+    return out;
+  }
+  function commit(name) { if (called.indexOf(name) === -1) called.push(name); }
+  function uncommit(name) { var i = called.indexOf(name); if (i >= 0) called.splice(i, 1); }
+  function reset() { called.length = 0; }
+  return { pool: pool, pick: pick, pickMany: pickMany, commit: commit,
+           uncommit: uncommit, reset: reset };
+}
+// === ENGINE END ===
+
+/* ================= STATE ================= */
+var LS_KEY = "gtnt_v1";
+var DEMO_NAMES = ["Nguyễn Minh Anh","Trần Tuấn Kiệt","Lê Thảo Nguyên","Phạm Đức Huy","Hoàng Ngọc Mai",
+  "Vũ Đình Phong","Đặng Thu Hằng","Bùi Quang Vinh","Đỗ Khánh Linh","Ngô Gia Bảo","Trịnh Yến Nhi",
+  "Dương Trọng Nghĩa","Phan Hải Đăng","Lý Mỹ Duyên","Hồ Văn Tài","Chu Thanh Tùng","Đinh Phương Thảo",
+  "Tạ Quốc Anh","Võ Hồng Nhung","Lưu Chí Công"];
+
+function defaultState() {
+  return {
+    classes: [{ id: "demo", name: "Lớp mẫu demo", students: DEMO_NAMES.slice(), called: [] }],
+    activeId: "demo",
+    settings: { sound: true, speed: "normal", allowRepeat: false, pickCount: 1, game: "wheel" }
+  };
+}
+function loadState() {
+  try {
+    var raw = localStorage.getItem(LS_KEY);
+    if (!raw) return defaultState();
+    var s = JSON.parse(raw);
+    if (!s || !Array.isArray(s.classes) || !s.classes.length) return defaultState();
+    s.settings = Object.assign(defaultState().settings, s.settings || {});
+    return s;
+  } catch (e) { return defaultState(); }
+}
+var state = loadState();
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+function activeClass() {
+  for (var i = 0; i < state.classes.length; i++)
+    if (state.classes[i].id === state.activeId) return state.classes[i];
+  return state.classes[0];
+}
+function engine() {
+  var c = activeClass();
+  return createEngine(c.students, c.called, state.settings.allowRepeat);
+}
+function uid() { return "c" + Date.now().toString(36) + Math.floor(Math.random() * 999).toString(); }
+
+/* ================= SOUND (WebAudio, no files) ================= */
+var AC = null;
+function audioCtx() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (AC && AC.state === "suspended") AC.resume();
+  return AC;
+}
+function tone(freq, dur, type, vol, delay, slideTo) {
+  if (!state.settings.sound) return;
+  var a = audioCtx(); if (!a) return;
+  var t = a.currentTime + (delay || 0);
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(freq, t);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol || 0.15, t + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(a.destination);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function sndTick() { tone(1150, 0.03, "square", 0.045); }
+function sndPop() { tone(520, 0.14, "sine", 0.22, 0, 110); }
+function sndFlip() { tone(700, 0.07, "triangle", 0.12, 0, 990); }
+function sndFanfare() {
+  var notes = [523.25, 659.25, 783.99, 1046.5];
+  for (var i = 0; i < notes.length; i++) tone(notes[i], 0.34, "triangle", 0.16, i * 0.12);
+  tone(1318.5, 0.5, "triangle", 0.12, 0.5);
+}
+
+/* ================= CONFETTI ================= */
+var confettiParts = [], confettiRunning = false;
+function launchConfetti() {
+  var cv = document.getElementById("confetti");
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  var colors = ["#7c3aed","#ec4899","#f59e0b","#22c55e","#38bdf8","#facc15"];
+  for (var i = 0; i < 140; i++) {
+    confettiParts.push({
+      x: Math.random() * cv.width, y: -20 - Math.random() * cv.height * 0.35,
+      w: 6 + Math.random() * 7, h: 8 + Math.random() * 9,
+      vy: 2.2 + Math.random() * 3.2, vx: -1.4 + Math.random() * 2.8,
+      rot: Math.random() * Math.PI, vr: -0.12 + Math.random() * 0.24,
+      color: colors[i % colors.length]
+    });
+  }
+  if (!confettiRunning) { confettiRunning = true; confettiStep(); }
+}
+function confettiStep() {
+  var cv = document.getElementById("confetti"), ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  confettiParts = confettiParts.filter(function (p) { return p.y < cv.height + 30; });
+  for (var i = 0; i < confettiParts.length; i++) {
+    var p = confettiParts[i];
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    ctx.fillStyle = p.color; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+    ctx.restore();
+  }
+  if (confettiParts.length) requestAnimationFrame(confettiStep);
+  else { confettiRunning = false; ctx.clearRect(0, 0, cv.width, cv.height); }
+}
+
+/* ================= RESULT OVERLAY ================= */
+function showWinners(names) {
+  var w = document.getElementById("winnerNames");
+  w.innerHTML = "";
+  names.forEach(function (n) {
+    var d = document.createElement("div");
+    d.textContent = n;
+    w.appendChild(d);
+  });
+  document.getElementById("overlay").classList.add("show");
+  sndFanfare();
+  launchConfetti();
+}
+document.getElementById("overlayClose").addEventListener("click", function () {
+  document.getElementById("overlay").classList.remove("show");
+});
+
+/* ================= SIDEBAR / LISTS ================= */
+var $ = function (id) { return document.getElementById(id); };
+
+function renderClasses() {
+  var sel = $("classSelect");
+  sel.innerHTML = "";
+  state.classes.forEach(function (c) {
+    var o = document.createElement("option");
+    o.value = c.id; o.textContent = c.name + " (" + c.students.length + " HS)";
+    if (c.id === state.activeId) o.selected = true;
+    sel.appendChild(o);
+  });
+}
+function renderLists() {
+  var c = activeClass(), eng = engine();
+  var poolNow = eng.pool();
+  $("stTotal").textContent = c.students.length;
+  $("stWait").textContent = state.settings.allowRepeat ? "—" : poolNow.length;
+  $("stDone").textContent = c.called.length;
+  $("poolStatus").textContent = state.settings.allowRepeat
+    ? "Chế độ gọi trùng đang BẬT — có thể gọi lại bất kỳ bạn nào."
+    : ("Còn " + poolNow.length + " bạn chưa được gọi trong vòng này.");
+  var pc = $("poolChips"); pc.innerHTML = "";
+  if (!c.students.length) pc.innerHTML = '<span class="empty-note">Chưa có danh sách.</span>';
+  else if (!poolNow.length && !state.settings.allowRepeat) pc.innerHTML = '<span class="empty-note">Đã gọi hết lớp 🎉</span>';
+  else poolNow.forEach(function (n) {
+    var s = document.createElement("span"); s.className = "chip"; s.textContent = n; pc.appendChild(s);
+  });
+  var cc = $("calledChips"); cc.innerHTML = "";
+  if (!c.called.length) cc.innerHTML = '<span class="empty-note">Chưa gọi bạn nào.</span>';
+  else c.called.forEach(function (n, i) {
+    var s = document.createElement("span"); s.className = "chip done";
+    s.title = "Bấm để đưa trở lại vòng chờ";
+    var ord = document.createElement("span"); ord.className = "ord"; ord.textContent = (i + 1) + ".";
+    s.appendChild(ord); s.appendChild(document.createTextNode(n));
+    s.addEventListener("click", function () {
+      engine().uncommit(n); save(); renderLists(); renderStage();
+    });
+    cc.appendChild(s);
+  });
+}
+function renderAll() { renderClasses(); renderLists(); }
+
+$("classSelect").addEventListener("change", function () {
+  state.activeId = this.value; save(); renderAll(); renderStage();
+});
+$("addClassBtn").addEventListener("click", function () {
+  var name = prompt("Tên lớp mới (ví dụ: 11A):");
+  if (!name || !name.trim()) return;
+  var c = { id: uid(), name: name.trim(), students: [], called: [] };
+  state.classes.push(c); state.activeId = c.id; save(); renderAll(); renderStage();
+  $("bulkInput").focus();
+});
+$("delClassBtn").addEventListener("click", function () {
+  if (state.classes.length <= 1) { alert("Phải giữ lại ít nhất 1 lớp."); return; }
+  var c = activeClass();
+  if (!confirm("Xóa lớp \"" + c.name + "\" cùng toàn bộ danh sách và lịch sử gọi?")) return;
+  state.classes = state.classes.filter(function (x) { return x.id !== c.id; });
+  state.activeId = state.classes[0].id; save(); renderAll(); renderStage();
+});
+function parseNames(text) {
+  var seen = {}, out = [];
+  text.split(/\r?\n/).forEach(function (line) {
+    var n = line.trim().replace(/\s+/g, " ");
+    if (n && !seen[n]) { seen[n] = 1; out.push(n); }
+  });
+  return out;
+}
+$("loadListBtn").addEventListener("click", function () {
+  var names = parseNames($("bulkInput").value);
+  if (!names.length) { alert("Thầy chưa dán danh sách nào."); return; }
+  var c = activeClass();
+  c.students = names; c.called = [];
+  save(); renderAll(); renderStage();
+  alert("Đã nạp " + names.length + " học sinh cho lớp " + c.name + ".");
+});
+$("fileBtn").addEventListener("click", function () { $("fileInput").click(); });
+$("fileInput").addEventListener("change", function () {
+  var f = this.files && this.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    $("bulkInput").value = String(reader.result || "");
+    $("loadListBtn").click();
+  };
+  reader.readAsText(f, "UTF-8");
+  this.value = "";
+});
+$("addOneBtn").addEventListener("click", function () {
+  var n = $("oneName").value.trim().replace(/\s+/g, " ");
+  if (!n) return;
+  var c = activeClass();
+  if (c.students.indexOf(n) !== -1) { alert("Học sinh này đã có trong danh sách."); return; }
+  c.students.push(n); save(); renderAll(); renderStage();
+  $("oneName").value = ""; $("oneName").focus();
+});
+$("oneName").addEventListener("keydown", function (e) { if (e.key === "Enter") $("addOneBtn").click(); });
+$("noRepeatToggle").addEventListener("change", function () {
+  state.settings.allowRepeat = !this.checked;
+  $("repeatWarn").style.display = state.settings.allowRepeat ? "block" : "none";
+  save(); renderLists(); renderStage();
+});
+$("resetBtn").addEventListener("click", function () {
+  if (!confirm("Bắt đầu vòng mới? Toàn bộ lịch sử đã gọi của lớp này sẽ được xóa.")) return;
+  engine().reset(); save(); renderAll(); renderStage();
+});
+$("soundBtn").addEventListener("click", function () {
+  state.settings.sound = !state.settings.sound; save(); syncHeader();
+  if (state.settings.sound) sndFlip();
+});
+$("fsBtn").addEventListener("click", function () {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+});
+function syncHeader() {
+  $("soundBtn").textContent = state.settings.sound ? "🔊 Âm thanh" : "🔇 Đã tắt tiếng";
+}
+$("pickCount").addEventListener("change", function () {
+  state.settings.pickCount = parseInt(this.value, 10) || 1; save();
+});
+$("speedSel").addEventListener("change", function () {
+  state.settings.speed = this.value; save(); renderStage();
+});
+
+/* ================= STAGE SHELL ================= */
+var busy = false;
+function stageMsg(html) {
+  $("stage").innerHTML = '<div class="stage-msg">' + html + "</div>";
+}
+function guardReady(minPool) {
+  var c = activeClass();
+  if (!c.students.length) {
+    stageMsg("Chưa có danh sách học sinh.<br>Thầy <b>dán danh sách lớp</b> ở panel bên trái rồi bấm <b>Nạp danh sách</b> nhé.");
+    return false;
+  }
+  if (!state.settings.allowRepeat && engine().pool().length < (minPool || 1)) {
+    $("stage").innerHTML =
+      '<div class="stage-msg">🎉 <b>Đã gọi hết lớp trong vòng này!</b><br>Mỗi học sinh đều đã được gọi đúng 1 lần.</div>';
+    var b = document.createElement("button");
+    b.className = "btn big-play"; b.textContent = "🔄 Bắt đầu vòng mới";
+    b.addEventListener("click", function () { engine().reset(); save(); renderAll(); renderStage(); });
+    $("stage").appendChild(b);
+    return false;
+  }
+  return true;
+}
+function playBtn(label, fn) {
+  var b = document.createElement("button");
+  b.className = "btn big-play"; b.textContent = label;
+  b.addEventListener("click", function () { if (!busy) fn(b); });
+  return b;
+}
+function commitAndCelebrate(names) {
+  var eng = engine();
+  names.forEach(function (n) { eng.commit(n); });
+  save(); renderLists();
+  showWinners(names);
+}
+function renderStage() {
+  busy = false;
+  var g = state.settings.game;
+  document.querySelectorAll("#gameTabs .tab").forEach(function (t) {
+    t.classList.toggle("active", t.dataset.game === g);
+  });
+  if (g === "wheel") renderWheel();
+  else if (g === "roulette") renderRoulette();
+  else if (g === "slot") renderSlot();
+  else if (g === "cards") renderCards();
+  else if (g === "gifts") renderGifts();
+  else if (g === "balloons") renderBalloons();
+}
+document.querySelectorAll("#gameTabs .tab").forEach(function (t) {
+  t.addEventListener("click", function () {
+    state.settings.game = t.dataset.game; save(); renderStage();
+  });
+});
+function dur(normal, fast) { return state.settings.speed === "fast" ? fast : normal; }
+
+/* ================= HELPERS ================= */
+function shuffle(arr) {
+  for (var i = arr.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  return arr;
+}
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/* ================= GAME 1: WHEEL ================= */
+var WHEEL_COLORS = ["#f87171","#fb923c","#facc15","#4ade80","#2dd4bf","#38bdf8","#818cf8","#e879f9"];
+var wheelRotation = 0;
+function drawWheel(canvas, names, rotation) {
+  var ctx = canvas.getContext("2d");
+  var cx = 260, cy = 260, r = 248;
+  ctx.clearRect(0, 0, 520, 520);
+  var n = names.length;
+  if (!n) return;
+  var seg = Math.PI * 2 / n;
+  var fontSize = n <= 10 ? 19 : n <= 18 ? 16 : n <= 28 ? 13.5 : 11.5;
+  for (var i = 0; i < n; i++) {
+    var start = rotation + i * seg;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, start, start + seg);
+    ctx.closePath();
+    ctx.fillStyle = WHEEL_COLORS[i % WHEEL_COLORS.length];
+    ctx.fill();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(start + seg / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 " + fontSize + "px 'Segoe UI', Arial, sans-serif";
+    ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 3;
+    var label = names[i].length > 17 ? names[i].slice(0, 16) + "…" : names[i];
+    ctx.fillText(label, r - 14, fontSize / 3);
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, 46, 0, Math.PI * 2);
+  ctx.fillStyle = "#ffffff"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "#7c3aed"; ctx.stroke();
+  ctx.font = "30px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.shadowBlur = 0;
+  ctx.fillText("🎯", cx, cy + 2);
+}
+function spinWheelOnce(canvas, winner, segments) {
+  return new Promise(function (resolve) {
+    var n = segments.length;
+    var seg = Math.PI * 2 / n;
+    var idx = segments.indexOf(winner);
+    var target = -Math.PI / 2 - (idx + 0.5) * seg;
+    var cur = wheelRotation % (Math.PI * 2);
+    var delta = ((target - cur) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    var total = delta + Math.PI * 2 * 5;
+    var startRot = wheelRotation;
+    var duration = dur(4200, 2200);
+    var t0 = null, lastSeg = -1;
+    function frame(ts) {
+      if (!t0) t0 = ts;
+      var t = Math.min(1, (ts - t0) / duration);
+      var e = 1 - Math.pow(1 - t, 4);
+      wheelRotation = startRot + total * e;
+      drawWheel(canvas, segments, wheelRotation);
+      var s = Math.floor(((wheelRotation % (Math.PI * 2)) + Math.PI * 2) / seg);
+      if (s !== lastSeg) { lastSeg = s; if (t < 0.97) sndTick(); }
+      if (t < 1) requestAnimationFrame(frame);
+      else resolve();
+    }
+    requestAnimationFrame(frame);
+  });
+}
+function renderWheel() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  stage.appendChild(el("div", "wheel-pointer", "▼"));
+  var canvas = document.createElement("canvas");
+  canvas.id = "wheelCanvas"; canvas.width = 520; canvas.height = 520;
+  stage.appendChild(canvas);
+  drawWheel(canvas, engine().pool(), wheelRotation);
+  stage.appendChild(playBtn("🎡 QUAY NGAY", function () {
+    var winners = engine().pickMany(state.settings.pickCount);
+    if (!winners.length) { renderStage(); return; }
+    busy = true;
+    var excluded = [];
+    var chain = Promise.resolve();
+    winners.forEach(function (w) {
+      chain = chain.then(function () {
+        var segments = engine().pool(excluded);
+        return spinWheelOnce(canvas, w, segments).then(function () { excluded.push(w); });
+      });
+    });
+    chain.then(function () {
+      busy = false;
+      commitAndCelebrate(winners);
+      renderStage();
+    });
+  }));
+}
+
+/* ================= GAME 2: ROULETTE TEXT ================= */
+var rouletteEl = null;
+function renderRoulette() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  rouletteEl = el("div", null, "Sẵn sàng!");
+  rouletteEl.id = "rouletteName";
+  stage.appendChild(rouletteEl);
+  stage.appendChild(playBtn("⚡ CHẠY TÊN", function () {
+    var winners = engine().pickMany(state.settings.pickCount);
+    if (!winners.length) { renderStage(); return; }
+    busy = true;
+    var poolSnap = engine().pool();
+    var i = 0;
+    function next() {
+      if (i >= winners.length) { busy = false; commitAndCelebrate(winners); return; }
+      cycleNameTo(winners[i], poolSnap).then(function () { i++; setTimeout(next, 400); });
+    }
+    next();
+  }));
+}
+function cycleNameTo(winner, poolSnap) {
+  return new Promise(function (resolve) {
+    var duration = dur(2400, 1300);
+    var start = Date.now(), interval = 45;
+    function step() {
+      var elapsed = Date.now() - start;
+      if (elapsed >= duration) {
+        rouletteEl.textContent = winner;
+        sndFlip();
+        resolve();
+        return;
+      }
+      rouletteEl.textContent = poolSnap[Math.floor(Math.random() * poolSnap.length)];
+      sndTick();
+      interval = Math.min(320, interval * 1.13);
+      setTimeout(step, interval);
+    }
+    step();
+  });
+}
+
+/* ================= GAME 3: SLOT ================= */
+var slotEls = [];
+function renderSlot() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  var row = el("div", "slot-row");
+  slotEls = [];
+  for (var i = 0; i < 3; i++) {
+    var b = el("div", "slot-box", "🎰");
+    slotEls.push(b); row.appendChild(b);
+  }
+  stage.appendChild(row);
+  stage.appendChild(playBtn("🎰 QUAY SLOT", function () {
+    var winners = engine().pickMany(state.settings.pickCount);
+    if (!winners.length) { renderStage(); return; }
+    busy = true;
+    var poolSnap = engine().pool();
+    var i = 0;
+    function next() {
+      if (i >= winners.length) { busy = false; commitAndCelebrate(winners); renderStage(); return; }
+      spinSlotOnce(winners[i], poolSnap).then(function () { i++; setTimeout(next, 350); });
+    }
+    next();
+  }));
+}
+function spinSlotOnce(winner, poolSnap) {
+  return new Promise(function (resolve) {
+    slotEls.forEach(function (b) { b.classList.remove("stopped"); });
+    var timers = slotEls.map(function (b) {
+      return setInterval(function () {
+        b.textContent = poolSnap[Math.floor(Math.random() * poolSnap.length)];
+      }, 60);
+    });
+    var base = dur(1050, 600), gap = dur(480, 280);
+    slotEls.forEach(function (b, i) {
+      setTimeout(function () {
+        clearInterval(timers[i]);
+        b.textContent = winner;
+        b.classList.add("stopped");
+        sndFlip();
+        if (i === slotEls.length - 1) setTimeout(resolve, 300);
+      }, base + i * gap);
+    });
+  });
+}
+
+/* ================= GAME 4: FLIP CARDS ================= */
+function renderCards() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  var info = el("div", "stage-msg", "");
+  info.innerHTML = "Bấm vào 1 thẻ để lật — mỗi thẻ là tên 1 bạn <b>chưa được gọi</b> trong vòng này.";
+  info.style.marginBottom = "14px";
+  stage.appendChild(info);
+  var subset = shuffle(engine().pool().slice()).slice(0, 30);
+  var grid = el("div", "card-grid");
+  subset.forEach(function (name) {
+    var flip = el("div", "flip");
+    var inner = el("div", "flip-inner");
+    var back = el("div", "flip-face flip-back", "❓");
+    var front = el("div", "flip-face flip-front", name);
+    inner.appendChild(back); inner.appendChild(front);
+    flip.appendChild(inner);
+    flip.addEventListener("click", function () {
+      if (busy || flip.classList.contains("open")) return;
+      busy = true;
+      flip.classList.add("open");
+      sndFlip();
+      setTimeout(function () { busy = false; commitAndCelebrate([name]); }, 480);
+    });
+    grid.appendChild(flip);
+  });
+  stage.appendChild(grid);
+  var b = playBtn("🔀 Xáo thẻ mới", function () { renderStage(); });
+  b.style.marginTop = "16px";
+  stage.appendChild(b);
+}
+
+/* ================= GAME 5: GIFT BOXES ================= */
+function renderGifts() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  var info = el("div", "stage-msg", "");
+  info.innerHTML = "Cả lớp chọn 1 hộp quà bất kỳ — bên trong là tên 1 bạn <b>chưa được gọi</b>!";
+  info.style.marginBottom = "16px";
+  stage.appendChild(info);
+  var grid = el("div", "gift-grid");
+  for (var i = 0; i < 9; i++) {
+    var g = el("button", "gift", "🎁");
+    (function (btn) {
+      btn.addEventListener("click", function () {
+        if (busy) return;
+        var winner = engine().pick();
+        if (winner === null) { renderStage(); return; }
+        busy = true;
+        grid.querySelectorAll(".gift").forEach(function (x) { x.disabled = true; });
+        btn.classList.add("opened");
+        btn.textContent = "🎉";
+        sndPop();
+        setTimeout(function () {
+          busy = false;
+          commitAndCelebrate([winner]);
+          renderStage();
+        }, 550);
+      });
+    })(g);
+    grid.appendChild(g);
+  }
+  stage.appendChild(grid);
+}
+
+/* ================= GAME 6: BALLOONS ================= */
+function renderBalloons() {
+  if (!guardReady(1)) return;
+  var stage = $("stage");
+  stage.innerHTML = "";
+  var info = el("div", "stage-msg", "");
+  info.innerHTML = "Bấm vào 1 quả bóng để làm nổ — tên trên bóng là bạn được gọi!";
+  stage.appendChild(info);
+  var area = el("div", null, ""); area.id = "balloonArea";
+  var subset = shuffle(engine().pool().slice()).slice(0, 15);
+  subset.forEach(function (name, i) {
+    var b = el("button", "balloon");
+    b.style.left = (3 + (i % 5) * 19) + "%";
+    b.style.top = (Math.floor(i / 5) * 128 + 8) + "px";
+    b.style.animationDuration = (1.5 + Math.random() * 1.3).toFixed(2) + "s";
+    var em = el("span", "b-emoji", "🎈");
+    em.style.filter = "hue-rotate(" + Math.floor(Math.random() * 360) + "deg)";
+    var nm = el("span", "b-name", name);
+    b.appendChild(em); b.appendChild(nm);
+    b.addEventListener("click", function () {
+      if (busy || b.classList.contains("popped")) return;
+      busy = true;
+      b.classList.add("popped");
+      sndPop();
+      setTimeout(function () {
+        busy = false;
+        commitAndCelebrate([name]);
+        renderStage();
+      }, 300);
+    });
+    area.appendChild(b);
+  });
+  stage.appendChild(area);
+  stage.appendChild(playBtn("🎈 Thả đợt bóng mới", function () { renderStage(); }));
+}
+
+/* ================= INIT ================= */
+(function init() {
+  $("noRepeatToggle").checked = !state.settings.allowRepeat;
+  $("repeatWarn").style.display = state.settings.allowRepeat ? "block" : "none";
+  $("pickCount").value = String(state.settings.pickCount);
+  $("speedSel").value = state.settings.speed;
+  syncHeader();
+  renderAll();
+  renderStage();
+})();
+</script>
+</body>
+</html>
